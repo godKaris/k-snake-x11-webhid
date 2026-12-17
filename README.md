@@ -17,7 +17,7 @@
 
 页面使用标准 WebHID API，适用于提供 WebHID 的桌面版 Chrome 或 Edge，可在 **Linux、Windows 和 macOS** 上使用。**当前未在本项目中逐个平台进行实机验证**；实际能否打开设备取决于浏览器版本、系统设备权限、驱动和鼠标固件。
 
-本项目的 `start.sh` 和 udev 权限规则只用于 Linux。Windows 和 macOS 可使用 Python 自带的静态文件服务器（见下方），无需安装或运行 `start.sh`。不同操作系统都需要在 Chrome/Edge 中手动授权 HID 设备。
+本项目分别提供 Linux `start.sh`、macOS `start-macos.command` 和 Windows `start-windows.bat` 启动脚本；udev 权限规则仅适用于 Linux。Windows 和 macOS 的启动脚本使用 Python 自带的静态文件服务器。不同操作系统都需要在 Chrome/Edge 中手动授权 HID 设备。
 
 ## 环境要求
 
@@ -66,27 +66,31 @@ python3 -I -m http.server 8765 --bind 127.0.0.1 --directory .
 
 ### macOS
 
-安装 Python 3 后，在终端进入项目目录并启动本地服务器：
+先安装 Python 3。在 Finder 中双击 `start-macos.command`，或在终端进入项目目录后运行：
 
 ```sh
-python3 -m http.server 8765 --bind 127.0.0.1 --directory .
+./start-macos.command
+```
+
+如果从源码归档解压后脚本没有执行权限，先运行 `chmod +x start-macos.command`。也可以直接运行服务器命令：
+
+```sh
+python3 -I -m http.server 8765 --bind 127.0.0.1 --directory .
 ```
 
 保持终端窗口运行，在 Chrome 或 Edge 打开 <http://127.0.0.1:8765/>。停止服务时在终端按 `Control+C`。
 
 ### Windows
 
-安装 Python 3 后，在 PowerShell 进入项目目录并启动本地服务器：
+先安装 Python 3，然后在文件资源管理器中双击 `start-windows.bat`。脚本会优先使用 `py -3` 启动 Python；如果没有 Python 启动器，则尝试 `python`。
+
+也可以在 PowerShell 中进入项目目录并直接运行：
 
 ```powershell
 py -3 -m http.server 8765 --bind 127.0.0.1 --directory .
 ```
 
-保持 PowerShell 窗口运行，在 Chrome 或 Edge 打开 <http://127.0.0.1:8765/>。停止服务时在窗口按 `Ctrl+C`。如果系统无法识别 `py`，可以改用：
-
-```powershell
-python -m http.server 8765 --bind 127.0.0.1 --directory .
-```
+保持弹出的命令行窗口运行，在 Chrome 或 Edge 打开 <http://127.0.0.1:8765/>。停止服务时在窗口按 `Ctrl+C`。
 
 ### 所有平台：连接设备
 
@@ -134,6 +138,8 @@ node --test tests/*.test.mjs
 - `index.html`：本地页面界面和 WebHID 设备生命周期管理。
 - `protocol.mjs`：设备筛选、查询报文构造、回复解析和只读 HID 通信。
 - `start.sh`：Linux 本地服务器启动脚本。
+- `start-macos.command`：macOS 本地服务器启动脚本。
+- `start-windows.bat`：Windows 本地服务器启动脚本。
 - `udev/70-ksnake-x11.rules`：可选的 Linux 设备权限规则。
 - `tests/`：协议和模拟浏览器逻辑测试。
 - `scripts/browser-check.mjs`：面向专用 Chrome DevTools Protocol 测试浏览器的本地诊断脚本；不会授权设备。

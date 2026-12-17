@@ -17,7 +17,7 @@ A local, read-only WebHID page for inspecting selected status information from t
 
 The page uses the standard WebHID API and is intended for desktop Chrome or Edge versions that provide WebHID on **Linux, Windows, and macOS**. **This project has not been hardware-tested on every platform**; actual device access depends on the browser version, operating-system permissions, drivers, and mouse firmware.
 
-The included `start.sh` and udev rule are Linux-specific. On Windows and macOS, use Python's built-in static file server instead; do not run `start.sh`. All platforms require you to manually grant HID access in Chrome or Edge.
+This project provides separate launchers: `start.sh` for Linux, `start-macos.command` for macOS, and `start-windows.bat` for Windows. The udev permission rule is Linux-only. The macOS and Windows launchers use Python's built-in static file server. All platforms require you to manually grant HID access in Chrome or Edge.
 
 ## Requirements
 
@@ -66,27 +66,31 @@ python3 -I -m http.server 8765 --bind 127.0.0.1 --directory .
 
 ### macOS
 
-After installing Python 3, open Terminal, change to the project directory, and run:
+Install Python 3, then double-click `start-macos.command` in Finder, or open Terminal, change to the project directory, and run:
 
 ```sh
-python3 -m http.server 8765 --bind 127.0.0.1 --directory .
+./start-macos.command
+```
+
+If the script is not executable after extracting a source archive, first run `chmod +x start-macos.command`. You can also start the server directly:
+
+```sh
+python3 -I -m http.server 8765 --bind 127.0.0.1 --directory .
 ```
 
 Keep Terminal open and visit <http://127.0.0.1:8765/> in Chrome or Edge. Press `Control+C` in Terminal to stop the server.
 
 ### Windows
 
-After installing Python 3, open PowerShell, change to the project directory, and run:
+Install Python 3, then double-click `start-windows.bat` in File Explorer. The script tries the `py -3` launcher first and falls back to `python` if the launcher is unavailable.
+
+Alternatively, open PowerShell, change to the project directory, and start the server directly:
 
 ```powershell
 py -3 -m http.server 8765 --bind 127.0.0.1 --directory .
 ```
 
-Keep PowerShell open and visit <http://127.0.0.1:8765/> in Chrome or Edge. Press `Ctrl+C` in that window to stop the server. If `py` is not recognized, try:
-
-```powershell
-python -m http.server 8765 --bind 127.0.0.1 --directory .
-```
+Keep the command window open and visit <http://127.0.0.1:8765/> in Chrome or Edge. Press `Ctrl+C` in that window to stop the server.
 
 ### Connect the device (all platforms)
 
@@ -134,6 +138,8 @@ node --test tests/*.test.mjs
 - `index.html` — local user interface and WebHID device lifecycle.
 - `protocol.mjs` — supported-device filtering, query construction, response parsing, and read-only HID transport.
 - `start.sh` — Linux local server launcher.
+- `start-macos.command` — macOS local server launcher.
+- `start-windows.bat` — Windows local server launcher.
 - `udev/70-ksnake-x11.rules` — optional Linux permission rule.
 - `tests/` — protocol and synthetic browser-logic tests.
 - `scripts/browser-check.mjs` — local diagnostics for a dedicated Chrome DevTools Protocol browser; it does not grant device permission.
