@@ -1,38 +1,49 @@
-# K-Snake X11 Mouse Inspector
+# K-Snake X11 鼠标详情
 
-A local, read-only WebHID page for inspecting selected status information from the K-Snake X11 mouse over USB or its 2.4 GHz receiver. The interface is available in Chinese.
+一个本地运行、只读的 WebHID 页面，用于查看 K-Snake X11 鼠标通过 USB 有线或 2.4 GHz 接收器返回的部分状态信息。**本 README 为中文版本**；英文说明见 [README_EN.md](README_EN.md)。
 
-> **Read-only by design:** this project implements only battery, configuration, and firmware-version queries. It does not change DPI, lighting, buttons, pairing, or firmware, and does not read mouse movement or button events.
+> **只读设计：**项目仅查询电量、配置和固件版本，不修改 DPI、灯光、按键、配对或固件，也不会读取鼠标移动或按键输入。
 
-## Features
+## 功能
 
-- Reads battery percentage and the charging flag reported by the device.
-- Reads the active DPI stage, configured DPI stages, and reported polling rate.
-- Reads firmware versions in the known three-digit ASCII format.
-- Supports USB (`A8A4:2255`) and wireless receiver (`A8A5:2255`) vendor interfaces (`FF01:0010`); prefers USB when both authorized devices are available.
-- Shows the connection type, reading timestamps, stale readings, and raw communication diagnostics.
-- Uses no external libraries, CDN, backend, or browser storage. Device queries run directly between the browser and the HID device.
+- 查询设备报告的电量百分比和充电标志。
+- 查询当前 DPI 档位、各档 DPI 和设备报告的回报率。
+- 解析已知的三位 ASCII 格式固件版本。
+- 支持 USB 有线（`A8A4:2255`）和无线接收器（`A8A5:2255`）的厂商接口（`FF01:0010`）；两种设备均已授权时优先使用有线连接。
+- 显示连接类型、读取时间、过期读数和原始通信诊断信息。
+- 不依赖外部库、CDN、后端或浏览器存储。设备查询在浏览器与 HID 设备之间本地完成。
 
-## Requirements
+## 支持的平台
 
-- Linux for the included `start.sh` and optional udev rule.
-- Python 3 for serving the local page.
-- Chrome or Edge with WebHID support.
-- A K-Snake X11 device and a secure browser context. `http://127.0.0.1` is treated as a secure context by supported browsers.
+页面使用标准 WebHID API，适用于提供 WebHID 的桌面版 Chrome 或 Edge，可在 **Linux、Windows 和 macOS** 上使用。**当前未在本项目中逐个平台进行实机验证**；实际能否打开设备取决于浏览器版本、系统设备权限、驱动和鼠标固件。
 
-## Quick start
+本项目的 `start.sh` 和 udev 权限规则只用于 Linux。Windows 和 macOS 可使用 Python 自带的静态文件服务器（见下方），无需安装或运行 `start.sh`。不同操作系统都需要在 Chrome/Edge 中手动授权 HID 设备。
 
-Clone the repository and start the local server:
+## 环境要求
+
+- 桌面版 Chrome 或 Edge，且浏览器支持 WebHID。
+- Python 3，用于在本机提供网页文件。
+- K-Snake X11 鼠标及支持的 USB 有线连接或无线接收器。
+- 安全上下文：本机 `http://127.0.0.1` 可用于此用途；不需要部署到公网或 HTTPS 网站。
+
+## 启动
+
+先克隆仓库并进入项目目录：
 
 ```sh
-git clone https://github.com/<OWNER>/<REPOSITORY>.git
-cd <REPOSITORY>
+git clone https://github.com/godKaris/k-snake-x11-webhid.git
+cd k-snake-x11-webhid
+```
+
+### Linux
+
+```sh
 ./start.sh
 ```
 
-Open <http://127.0.0.1:8765/> in Chrome or Edge, then select **USB MOUSE** (wired) or **USB Receiver** (wireless) with **手动连接**. The browser asks for permission; the page will not open a device chooser automatically. Browser permission is separate from Linux device permissions.
+在 Chrome 或 Edge 打开 <http://127.0.0.1:8765/>，点击“手动连接”，选择 **USB MOUSE**（有线）或 **USB Receiver**（无线），并在浏览器弹窗中授权。
 
-The default start command runs a transient systemd **user** service in the background, bound only to `127.0.0.1`. It does not enable login or boot autostart. Common commands:
+默认启动命令会通过 systemd 用户级临时服务在后台运行，只绑定 `127.0.0.1`，不启用登录或开机自启。常用命令：
 
 ```sh
 ./start.sh status
@@ -41,75 +52,96 @@ The default start command runs a transient systemd **user** service in the backg
 ./start.sh stop
 ```
 
-To run in the foreground without systemd (stop with `Ctrl+C`):
+不使用 systemd 时，可在前台启动（按 `Ctrl+C` 停止）：
 
 ```sh
 ./start.sh foreground
 ```
 
-To use a different port, pass the same `PORT` for later status/stop commands:
-
-```sh
-PORT=8766 ./start.sh
-PORT=8766 ./start.sh stop
-```
-
-Alternatively, serve the files directly with Python:
+也可以在项目目录直接运行 Python 服务器：
 
 ```sh
 python3 -I -m http.server 8765 --bind 127.0.0.1 --directory .
 ```
 
-## Linux device permissions (optional)
+### macOS
 
-If the browser cannot open the HID interface, install the udev rule to grant the active local desktop user access to the supported vendor interface. It does not grant access to unrelated keyboard or mouse-input interfaces. After installing, reconnect the USB cable and receiver:
+安装 Python 3 后，在终端进入项目目录并启动本地服务器：
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory .
+```
+
+保持终端窗口运行，在 Chrome 或 Edge 打开 <http://127.0.0.1:8765/>。停止服务时在终端按 `Control+C`。
+
+### Windows
+
+安装 Python 3 后，在 PowerShell 进入项目目录并启动本地服务器：
+
+```powershell
+py -3 -m http.server 8765 --bind 127.0.0.1 --directory .
+```
+
+保持 PowerShell 窗口运行，在 Chrome 或 Edge 打开 <http://127.0.0.1:8765/>。停止服务时在窗口按 `Ctrl+C`。如果系统无法识别 `py`，可以改用：
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory .
+```
+
+### 所有平台：连接设备
+
+在页面点击“手动连接”，选择 **USB MOUSE**（USB 有线）或 **USB Receiver**（无线接收器），并确认浏览器授权。页面不会自动弹出设备选择框。浏览器设备授权和操作系统设备访问权限是两回事。
+
+## Linux 设备权限（可选）
+
+如果 Linux 上浏览器无法打开 HID 接口，可以安装 udev 规则，为当前本地桌面用户授权支持的厂商接口。规则不会开放无关的键盘或鼠标输入接口。安装后，重新插拔 USB 线和接收器：
 
 ```sh
 sudo install -m 0644 udev/70-ksnake-x11.rules /etc/udev/rules.d/70-ksnake-x11.rules
 sudo udevadm control --reload-rules
 ```
 
-Linux permissions do not grant browser permission: authorize the device in Chrome or Edge as well. To remove the rule, delete `/etc/udev/rules.d/70-ksnake-x11.rules`, reload the udev rules, and reconnect the device.
+Linux 系统权限不会代替 Chrome 或 Edge 的设备授权。卸载规则时，删除 `/etc/udev/rules.d/70-ksnake-x11.rules`、重新加载 udev 规则并重新插拔设备。
 
-## Connection and reading notes
+## 连接与读数说明
 
-- When both devices are authorized, the page prefers wired USB. It may fall back to the receiver if the wired interface cannot be opened.
-- Chromium may revoke authorization for the wired device when it is unplugged because that interface does not expose a USB serial number. After reconnecting, authorize it again with **手动连接**. The receiver's authorization may persist in the same browser profile.
-- The page refreshes readings every 60 seconds by default while visible. Unplugging a device marks its previous readings stale; an invalid or missing reply is not shown as a valid value.
-- A receiver may return cached battery telemetry from before the mouse changed connection mode or went to sleep. A reply timestamp indicates when the page received the report; it does not prove when the device measured the value.
-- The charging indicator reflects the device's reported flag only. USB being connected does not prove that charging current is flowing.
-- Device support and protocol details may vary by OEM or firmware.
+- 两种连接均获授权时，页面优先选择 USB 有线；若有线接口无法打开，可能切换到接收器。
+- 由于有线接口没有 USB 序列号，Chromium 可能在拔出后撤销浏览器对该设备的授权。重新插入后需再次点击“手动连接”授权。接收器的授权可能会保留在同一浏览器配置中。
+- 页面默认在可见状态下每 60 秒刷新。拔出设备后，旧读数会标为过期；无效回复或没有回复不会被显示成有效参数。
+- 接收器可能返回鼠标切换连接方式或休眠前缓存的电量数据。页面显示的是收到报告的时间，不代表设备测量数据的时间。
+- 充电状态仅反映设备报告的标志；USB 已连接不代表实际存在充电电流。
+- 不同 OEM 或固件版本可能存在差异，且未保证所有固件均兼容。
 
-## Protocol scope
+## 协议范围
 
-The implementation follows the publicly documented K-Snake X11 format for three status queries. Reports use a 64-byte body without a report-ID prefix and are sent with `sendReport(0, body)`. Replies are checked for the expected header, command, length, and supported field ranges; unrecognized or invalid responses are ignored. The project does not guess additional commands or write settings.
+项目依据公开的 K-Snake X11 格式独立实现三个状态查询。报告使用不含 report ID 前缀的 64 字节 body，并通过 `sendReport(0, body)` 发送。程序校验回复头、命令、长度和支持的字段范围；未知或无效回复会被忽略。项目不会猜测额外命令，也不会写入设备设置。
 
-Protocol references:
+协议参考：
 
-- [OpenMouse K-Snake format](https://github.com/OpenMouse-Project/mouse-protocol/blob/main/src/ksnake/index.ts)
-- [OpenMouse K-Snake HID driver](https://github.com/OpenMouse-Project/mouse-protocol/blob/main/src/drivers/ksnake/hid.ts)
+- [OpenMouse K-Snake 格式](https://github.com/OpenMouse-Project/mouse-protocol/blob/main/src/ksnake/index.ts)
+- [OpenMouse K-Snake HID 驱动](https://github.com/OpenMouse-Project/mouse-protocol/blob/main/src/drivers/ksnake/hid.ts)
 
-## Tests
+## 测试
 
-Tests use synthetic HID devices and fabricated responses. They do not require a mouse and do not verify real hardware behavior.
+测试使用合成 HID 设备和伪造回复，不需要连接鼠标，也不代表真实硬件测试结果。运行测试需要 Node.js：
 
 ```sh
 node --test tests/*.test.mjs
 ```
 
-## Project files
+## 项目文件
 
-- `index.html` — local user interface and WebHID device lifecycle.
-- `protocol.mjs` — supported-device filtering, query construction, response parsing, and read-only HID transport.
-- `start.sh` — local server launcher.
-- `udev/70-ksnake-x11.rules` — optional Linux permission rule.
-- `tests/` — protocol and synthetic browser-logic tests.
-- `scripts/browser-check.mjs` — local diagnostics for a dedicated Chrome DevTools Protocol browser; it does not grant device permission.
+- `index.html`：本地页面界面和 WebHID 设备生命周期管理。
+- `protocol.mjs`：设备筛选、查询报文构造、回复解析和只读 HID 通信。
+- `start.sh`：Linux 本地服务器启动脚本。
+- `udev/70-ksnake-x11.rules`：可选的 Linux 设备权限规则。
+- `tests/`：协议和模拟浏览器逻辑测试。
+- `scripts/browser-check.mjs`：面向专用 Chrome DevTools Protocol 测试浏览器的本地诊断脚本；不会授权设备。
 
-## Privacy and safety
+## 隐私与安全
 
-The page has no telemetry, backend, network upload, or browser persistence. Its local HTTP server serves static project files and binds to loopback (`127.0.0.1`) by default. Diagnostic data stays in the page unless you explicitly copy it elsewhere. Review the code and the Linux udev rule before using them.
+页面不包含遥测、后端、网络上传或浏览器持久化存储。默认本地 HTTP 服务器只绑定回环地址 `127.0.0.1`。诊断信息保留在页面中，除非你主动复制到其他位置。使用前请检查源代码和 Linux udev 规则。
 
-## License
+## 许可证
 
-MIT. See [LICENSE](LICENSE).
+本项目采用 MIT 许可证，详见 [LICENSE](LICENSE)。
