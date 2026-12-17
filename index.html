@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>X11 鼠标详情</title>
+<style>
+/* A quiet diagnostic workbench: live readings on the left, connection guidance on the right. */
+:root{--bg:#eef2f6;--surface:#fff;--fg:#192b3e;--muted:#5e7083;--line:#d3dde8;--accent:#185fa8;--connected:#237447;--warning:#986014;--error:#b33b49;--display:"Segoe UI","Noto Sans CJK SC",sans-serif;--text:system-ui,"Noto Sans CJK SC",sans-serif;--mono:ui-monospace,"Cascadia Mono",monospace;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15202c;--surface:#1d2c3b;--fg:#e6edf6;--muted:#a8b9cb;--line:#3c5065;--accent:#85baf3;--connected:#83d8a6;--warning:#efbe79;--error:#f39ba8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15202c;--surface:#1d2c3b;--fg:#e6edf6;--muted:#a8b9cb;--line:#3c5065;--accent:#85baf3;--connected:#83d8a6;--warning:#efbe79;--error:#f39ba8;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 var(--text);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px}button,input{font:inherit}button{cursor:pointer;min-height:42px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:8px 16px}button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent);font-weight:650}button:disabled{opacity:.5;cursor:not-allowed}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}main{max-width:1080px;margin:auto;display:grid;gap:22px}header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font:650 30px/1.25 var(--display);letter-spacing:-.5px;text-wrap:balance}h2{font:650 18px/1.4 var(--display)}.subtitle,.muted{color:var(--muted)}.subtitle{margin-top:8px}.state{display:flex;align-items:center;gap:9px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 13px;font-weight:650;max-width:100%}.dot{width:10px;height:10px;border:1px solid currentColor;border-radius:50%;flex-shrink:0}.state[data-state="connected"]{color:var(--connected);border-color:var(--connected)}.state[data-state="connected"] .dot{background:var(--connected)}.state[data-state="connecting"]{color:var(--accent);border-color:var(--accent)}.state[data-state="warning"]{color:var(--warning);border-color:var(--warning)}.state[data-state="error"]{color:var(--error);border-color:var(--error)}#state-text{overflow-wrap:anywhere}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.auto{display:flex;align-items:center;gap:8px;color:var(--muted);margin-left:4px}.workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px}.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px}.panel-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.tag{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:2px 7px}dl{display:grid;grid-template-columns:125px minmax(0,1fr);margin:0;column-gap:20px}dt,dd{margin:0;padding:11px 0;border-bottom:1px solid var(--line)}dt{color:var(--muted)}dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.value{font-weight:600}.freshness{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}.note{font-size:13px;color:var(--muted);margin-top:16px}.instructions{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}.instructions>*{min-width:0}.instructions ol{margin:0;padding-left:22px;display:grid;gap:10px}.command{max-width:100%;font:12px/1.6 var(--mono);border:1px solid var(--line);padding:12px;background:var(--bg);overflow-x:auto;white-space:pre;margin:0}.message{border:1px solid var(--line);background:var(--surface);padding:14px 18px;border-radius:6px;overflow-wrap:anywhere}.message strong{color:var(--accent)}details{min-width:0}summary{cursor:pointer;color:var(--muted);padding:4px 0}.diagnostics{margin-top:12px;display:grid;gap:12px}.log{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:0}.footer{font-size:12px;color:var(--muted);display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:720px){body{padding-block:22px}.workspace{grid-template-columns:1fr}.panel{padding:18px}h1{font-size:26px}dl{grid-template-columns:100px minmax(0,1fr);column-gap:12px}.auto{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>X11 鼠标详情</h1><p class="subtitle">通过 USB 有线或 2.4GHz 接收器查询设备报告。只查询，不修改设置。</p></div><div class="state" id="connection-state" data-state="idle" role="status"><span class="dot"></span><span id="state-text">尚未连接</span></div></header>
+<div class="toolbar"><button class="primary" id="connect">手动连接</button><button id="refresh" disabled>刷新参数</button><button id="disconnect" disabled>断开</button><label class="auto" for="auto-refresh"><input type="checkbox" id="auto-refresh" checked>每 60 秒刷新</label></div>
+<div class="message" id="message" role="status">正在查找已授权的鼠标。首次使用请点击“手动连接”，授权 <strong>USB MOUSE（有线）或 USB Receiver（无线）</strong>。</div>
+<div class="workspace">
+<section class="panel" aria-labelledby="readings-title"><div class="panel-title"><h2 id="readings-title">鼠标参数</h2><span class="tag">仅显示有效回复</span></div>
+<dl>
+<dt>电量</dt><dd><span class="value" id="battery">未知</span><span class="freshness" id="battery-time">尚未读取</span></dd>
+<dt>充电状态</dt><dd class="value" id="charging">未知</dd>
+<dt>当前 DPI</dt><dd><span class="value" id="dpi">未知</span><span class="freshness" id="config-time">尚未读取</span></dd>
+<dt>DPI 档位</dt><dd class="value" id="active-stage">未知</dd>
+<dt>各档 DPI</dt><dd class="value" id="dpi-stages">未知</dd>
+<dt>配置回报率</dt><dd class="value" id="polling">未知</dd>
+<dt>固件版本</dt><dd><span class="value" id="firmware">未知</span><span class="freshness" id="version-time">尚未读取</span></dd>
+<dt>当前设备</dt><dd id="receiver">尚未授权</dd>
+<dt>数据来源</dt><dd id="data-source">未知</dd>
+<dt>通信接口</dt><dd id="interface">FF01:0010 · 64 字节报告</dd>
+</dl><p class="note" id="battery-warning"></p><p class="note">配置回报率来自鼠标回复，不是根据 USB 端点间隔推算。旧值会标注“已过期”，失败不会显示成 0%。</p>
+</section>
+<aside class="panel instructions" aria-labelledby="setup-title"><h2 id="setup-title">首次连接</h2><ol><li>使用 Chrome 或 Edge，在本地页面中连接。</li><li>确保鼠标已开机；休眠时先移动一下。</li><li>手动授权 USB MOUSE（有线）或 USB Receiver（无线）。页面随插拔重选已授权设备，有线优先。本机有线接口没有 USB 序列号，拔插后浏览器会要求重新授权。</li></ol>
+<div><p class="muted">若出现“无法打开设备”，请安装项目 README 中的 Linux udev 规则。规则只授权两种连接的厂商接口，不替代浏览器授权。</p></div>
+<p class="note">网页不会读取鼠标按键或移动接口，不包含 DPI、灯光、配对或固件修改功能。页面关闭后停止刷新。</p>
+</aside>
+</div>
+<details id="diagnostic-details"><summary>通信诊断与原始回复</summary><div class="diagnostics"><div class="toolbar"><button id="copy-diagnostics">复制诊断</button><button id="clear-log">清空日志</button></div><pre class="log" id="log" aria-live="off">尚未发送查询。</pre></div></details>
+<div class="footer"><span>数据仅留在本地页面，不上传、不保存到浏览器存储。</span><span id="environment">检查浏览器支持…</span></div>
+</main>
+<script type="module">
+import { COMMAND, FILTERS, ReadonlyMouse, isSupportedDevice, selectPreferredDevice } from './protocol.mjs';
+const $ = id => document.getElementById(id);
+const logs = [];
+let reader = null, busy = false, interval = null;
+let generation = 0, rescanPending = false, autoPaused = false, pageActive = true;
+let pendingClose = Promise.resolve();
+let snapshot = { connection: 'disconnected', connectionStatus: 'idle', readings: {}, errors: {} };
+function log(message) {
+  logs.push(`[${new Date().toLocaleTimeString()}] ${message}`);
+  if (logs.length > 100) logs.shift();
+  $('log').textContent = logs.join('\n');
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function message(text) { $('message').textContent = text; }
+function state(text, kind = 'idle') { $('state-text').textContent = text; $('connection-state').dataset.state = kind; snapshot.connectionStatus = kind; }
+function controls() {
+  const supported = window.isSecureContext && 'hid' in navigator;
+  $('connect').disabled = !supported || busy;
+  $('refresh').disabled = busy || !reader;
+  $('disconnect').disabled = !reader;
+}
+function render() {
+  const b = snapshot.readings.battery, c = snapshot.readings.config, v = snapshot.readings.version;
+  $('battery').textContent = b ? `${b.value.percent}%` : '未知';
+  $('charging').textContent = b && !b.stale ? (b.value.charging ? '设备报告正在充电' : '设备未报告充电') : '未知';
+  const wired = snapshot.receiver?.vendorId === 0xa8a4;
+  $('data-source').textContent = snapshot.receiver ? (wired ? 'USB 有线直连' : '2.4GHz 无线接收器') : '未知';
+  $('battery-warning').textContent = snapshot.receiver ? (wired
+    ? '电量和充电状态来自有线设备回复。USB 已连接不等于正在充电；充电标志为 0 时只表示设备未报告充电。'
+    : '接收器可能返回鼠标切换有线前或休眠前的缓存电量。核对充电情况时，请手动连接 USB MOUSE。') : '';
+  $('dpi').textContent = c ? `${c.value.dpi} DPI` : '未知';
+  $('active-stage').textContent = c ? `${c.value.activeStage} / ${c.value.stages.length}` : '未知';
+  $('dpi-stages').textContent = c ? c.value.stages.join(' / ') : '未知';
+  $('polling').textContent = c ? `${c.value.pollingRateHz} Hz` : '未知';
+  $('firmware').textContent = v ? v.value.version : '未知';
+  for (const [key, element] of [['battery','battery-time'],['config','config-time'],['version','version-time']]) {
+    const result = snapshot.readings[key];
+    $(element).textContent = result ? `${result.stale ? '已过期 · ' : '读取于 '}${new Date(result.receivedAt).toLocaleTimeString()}` : '尚未读取';
+  }
+}
+function refresh() {
+  if (reader) return runOperation(readCurrent);
+}
+async function readCurrent() {
+  if (!reader) return;
+  const current = reader;
+  snapshot.connection = 'receiver-open';
+  state(`${current.device.vendorId === 0xa8a4 ? 'USB 有线' : '接收器'}已连接 · 正在读取参数`, 'connected');
+  const names = { battery: '电量', config: 'DPI 配置', version: '固件版本' };
+  let success = 0;
+  for (const [key, command] of [['battery', COMMAND.BATTERY], ['config', COMMAND.CONFIG], ['version', COMMAND.VERSION]]) {
+    if (reader !== current) break;
+    try {
+      const result = await current.query(command);
+      if (reader !== current) break;
+      snapshot.readings[key] = { ...result, stale: false };
+      delete snapshot.errors[key]; success++;
+      log(`${names[key]}：${JSON.stringify(result.value)}`);
+    } catch (error) {
+      if (reader !== current) break;
+      if (snapshot.readings[key]) snapshot.readings[key].stale = true;
+      snapshot.errors[key] = error.message;
+      log(`${names[key]}读取失败：${error.message}`);
+    }
+    render();
+  }
+  if (reader !== current) return;
+  snapshot.connection = success ? 'responding' : 'receiver-open-no-valid-reply';
+  state(success === 3 ? `已连接 · ${current.device.vendorId === 0xa8a4 ? 'USB 有线' : '2.4GHz'} · 参数已更新` : success ? `已连接 · ${current.device.vendorId === 0xa8a4 ? 'USB 有线' : '2.4GHz'} · 部分参数可用` : `${current.device.vendorId === 0xa8a4 ? '有线设备' : '接收器'}已连接 · 鼠标暂无响应`, success ? 'connected' : 'warning');
+  message(success === 3 ? '已收到电量、配置和版本的有效回复。可手动刷新或开启每 60 秒刷新。' : `本轮成功读取 ${success}/3 项。移动鼠标后重试；未通过校验的回复不会作为参数显示，原始包见通信诊断。`);
+}
+async function closeReader(old) {
+  if (!old) return;
+  try { await old.close(); } catch (error) { log(`关闭接口：${error.message}`); }
+}
+function retireConnection() {
+  const old = reader;
+  if (!old) return;
+  reader = null;
+  clearInterval(interval); interval = null;
+  snapshot.connection = 'disconnected';
+  for (const reading of Object.values(snapshot.readings)) reading.stale = true;
+  render(); controls();
+  // Close immediately to cancel an in-flight query; the next open waits for cleanup.
+  pendingClose = Promise.all([pendingClose, closeReader(old)]).then(() => {});
+}
+async function disconnect() {
+  autoPaused = true;
+  rescanPending = false;
+  generation++;
+  retireConnection();
+  state('已断开');
+  message('连接已断开，当前页面已暂停自动连接。可手动连接或重新进入页面。');
+  await pendingClose;
+}
+function schedule() {
+  clearInterval(interval); interval = null;
+  if ($('auto-refresh').checked && reader) interval = setInterval(() => {
+    if (!document.hidden) void refresh();
+  }, 60000);
+}
+async function runOperation(operation) {
+  if (busy || !pageActive) return;
+  busy = true; controls();
+  try { await operation(generation); }
+  finally {
+    busy = false; controls();
+    if (rescanPending) void drainRescan();
+  }
+}
+async function switchTo(device, token) {
+  if (reader?.device === device) return;
+  if (!reader) state('正在连接…', 'connecting');
+  const next = new ReadonlyMouse(device, { onLog: log });
+  try { await next.open(); }
+  catch (error) { await closeReader(next); throw error; }
+  if (token !== generation) { await closeReader(next); return; }
+
+  const previous = reader;
+  reader = next;
+  snapshot = { connection: 'receiver-open', receiver: { productName: device.productName, vendorId: device.vendorId, productId: device.productId }, readings: {}, errors: {} };
+  $('receiver').textContent = `${device.productName || 'USB HID'} · ${device.vendorId.toString(16).toUpperCase()}:${device.productId.toString(16).toUpperCase()}`;
+  state(`${device.vendorId === 0xa8a4 ? 'USB 有线' : '接收器'}已连接 · 准备读取参数`, 'connected');
+  render(); schedule();
+  log(`${previous ? '已切换至' : '已连接'}${device.vendorId === 0xa8a4 ? ' USB 有线' : ' 2.4GHz 接收器'} · FF01:0010`);
+  await closeReader(previous);
+  if (reader === next) await readCurrent();
+}
+function showConnectionError(error, automatic, attempted = null) {
+  log(`${automatic ? '自动' : '手动'}连接失败 [${error.name}]：${error.message}`);
+  if (!reader) state('连接失败', 'error');
+  const source = attempted?.vendorId === 0xa8a4 ? '有线设备' : attempted ? '接收器' : '鼠标';
+  message(`无法打开${source}：${error.message}。${reader ? '已保留当前连接。' : ''}请检查设备授权或 README 中的 Linux udev 规则。`);
+}
+function drainRescan() {
+  if (busy || !rescanPending || autoPaused || !pageActive) return;
+  rescanPending = false;
+  return runOperation(async token => {
+    if (!reader) state('正在查找已授权鼠标…', 'connecting');
+    let devices;
+    try {
+      await pendingClose;
+      if (token !== generation) return;
+      devices = (await navigator.hid.getDevices()).filter(isSupportedDevice);
+    } catch (error) {
+      if (token === generation) showConnectionError(error, true);
+      return;
+    }
+    if (token !== generation) return;
+    if (!devices.length) {
+      // Chrome may not expose a physically connected device without an active grant.
+      if (!reader) {
+        state('尚未连接');
+        message('未找到已授权的鼠标。请手动连接 USB MOUSE 或 USB Receiver。无序列号的有线设备重新插入后需要重新授权。');
+        log('没有已授权且匹配的鼠标，等待手动连接。');
+      }
+      return;
+    }
+    let failure;
+    for (let device; (device = selectPreferredDevice(devices)); ) {
+      if (reader?.device === device) {
+        if (failure) showConnectionError(failure.error, true, failure.device);
+        return;
+      }
+      try {
+        await switchTo(device, token);
+        if (token === generation && failure) showConnectionError(failure.error, true, failure.device);
+        return;
+      } catch (error) {
+        if (token !== generation) return;
+        failure ??= { error, device };
+        devices = devices.filter(candidate => candidate !== device);
+      }
+    }
+    if (failure) showConnectionError(failure.error, true, failure.device);
+  });
+}
+function requestRescan() {
+  if (autoPaused || !pageActive || !window.isSecureContext || !('hid' in navigator)) return;
+  rescanPending = true;
+  return drainRescan();
+}
+function connectMouse() {
+  if (!window.isSecureContext || !('hid' in navigator)) return;
+  return runOperation(async token => {
+    let device;
+    try {
+      // Keep the chooser inside the click-triggered path (before any other await).
+      device = selectPreferredDevice(await navigator.hid.requestDevice({ filters: FILTERS }));
+      if (token !== generation) return;
+      if (!device) {
+        message(reader ? '已取消选择，原有连接保持。' : '没有选择匹配的设备，请手动连接 USB MOUSE 或 USB Receiver。');
+        return;
+      }
+      autoPaused = false;
+      await pendingClose;
+      if (token !== generation) return;
+      if (reader?.device === device) await readCurrent();
+      else await switchTo(device, token);
+    } catch (error) {
+      if (token === generation) showConnectionError(error, false, device);
+    }
+  });
+}
+$('connect').addEventListener('click', () => void connectMouse());
+$('refresh').addEventListener('click', () => void refresh());
+$('disconnect').addEventListener('click', () => void disconnect());
+$('auto-refresh').addEventListener('change', schedule);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && reader && $('auto-refresh').checked) void refresh();
+});
+$('clear-log').addEventListener('click', () => { logs.length = 0; $('log').textContent = '日志已清空。'; });
+$('copy-diagnostics').addEventListener('click', async () => {
+  const text = JSON.stringify({ ...snapshot, log: logs }, null, 2);
+  try { await navigator.clipboard.writeText(text); message('诊断已复制。包含当前读数及原始报告，仅在你粘贴后才会离开本地。'); }
+  catch { $('log').textContent = text; $('diagnostic-details').open = true; const selection = getSelection(), range = document.createRange(); range.selectNodeContents($('log')); selection.removeAllRanges(); selection.addRange(range); message('无法使用剪贴板，已选中诊断内容，请手动复制。'); }
+});
+if ('hid' in navigator) {
+  navigator.hid.addEventListener('connect', event => {
+    if (isSupportedDevice(event.device)) void requestRescan();
+  });
+  navigator.hid.addEventListener('disconnect', event => {
+    if (!isSupportedDevice(event.device)) return;
+    generation++;
+    if (reader?.device === event.device) {
+      retireConnection();
+      state('设备已拔出 · 正在查找备用连接…', 'connecting');
+      message('设备已拔出，旧读数已标注为过期。');
+    }
+    void requestRescan();
+  });
+}
+window.addEventListener('pagehide', () => {
+  pageActive = false;
+  rescanPending = false;
+  generation++;
+  retireConnection();
+});
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  pageActive = true;
+  autoPaused = false;
+  return requestRescan();
+});
+// Read-only hook for the local test browser. Never grants HID permission or sends extra commands.
+window.mouseInspector = Object.freeze({ getSnapshot: () => structuredClone(snapshot), getLogs: () => [...logs] });
+$('environment').textContent = window.isSecureContext && 'hid' in navigator ? 'WebHID 可用 · 安全上下文' : '需要 Chrome / Edge + localhost 或 HTTPS';
+if (!window.isSecureContext || !('hid' in navigator)) message('当前浏览器或页面地址不支持 WebHID。请用 Chrome / Edge 打开 http://127.0.0.1:8765/。');
+controls(); render();
+void requestRescan();
+</script>
+</body>
+</html>

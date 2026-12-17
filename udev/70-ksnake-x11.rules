@@ -1,0 +1,2 @@
+# K-Snake X11: only the vendor hidraw interface, only the active local seat.
+ACTION=="add|change", SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ENV{ID_USB_VENDOR_ID}=="a8a4|a8a5", ENV{ID_USB_MODEL_ID}=="2255", ENV{ID_USB_INTERFACE_NUM}=="02", TAG+="uaccess"
